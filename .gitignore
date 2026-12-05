@@ -1,0 +1,16 @@
+# Python virtual environment and test cache
+.venv/
+.pytest_cache/
+__pycache__/
+*.pyc
+
+# Downloaded X-ray images and temporary weights (keep final deployed weights)
+data/
+*.pth
+*.pt
+!models/best_finetuned.pth
+
+# Local environment secrets, local SQLite database, and study guide PDF
+.env
+*.db
+XRay_API_Master_Study_Guide.pdf

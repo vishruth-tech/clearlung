@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClearLung — Chest X-ray Screening</title>
+<style>
+:root{
+  --ink:#0f2027;
+  --muted:#52656d;
+  --paper:#f4f7f8;
+  --panel:#ffffff;
+  --line:#d6e0e4;
+  --teal:#0f5c63;
+  --teal-d:#0a4349;
+  --teal-soft:#e8f3f4;
+  --ok:#157f59;
+  --ok-soft:#e7f6f0;
+  --warn:#b3362b;
+  --warn-soft:#fdeceb;
+  --note:#fbf2d6;
+  --note-line:#dec063;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.note{background:var(--note);border-bottom:1px solid var(--note-line);padding:9px 16px;font-size:13.5px;text-align:center}
+
+/* Top Enterprise Header */
+.topbar{background:var(--panel);border-bottom:1px solid var(--line)}
+.topbar-inner{max-width:960px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.brand-icon{width:34px;height:34px;border-radius:8px;background:var(--teal);color:#fff;display:grid;place-items:center;flex-shrink:0}
+.brand-name{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.brand-tag{font-size:12px;color:var(--muted);display:block;line-height:1.1}
+.nav-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.status-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;background:#eef3f5;color:var(--muted);border:1px solid var(--line)}
+.status-pill.ok{background:var(--ok-soft);color:var(--ok);border-color:#bfe3d4}
+.status-pill.bad{background:var(--warn-soft);color:var(--warn);border-color:#f2c3be}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+.docs-link{padding:6px 12px;border-radius:7px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;background:var(--panel)}
+.docs-link:hover{background:var(--paper)}
+
+main{max-width:960px;margin:0 auto;padding:34px 20px 64px}
+.hero{text-align:center;margin-bottom:26px}
+h1{font-size:32px;line-height:1.15;margin:0 0 8px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 auto;max-width:52ch}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:28px 24px;box-shadow:0 1px 3px rgba(15,32,39,.04)}
+.centered{text-align:center;max-width:680px;margin:0 auto}
+
+/* Upload Dropzone */
+.drop{display:block;border:2px dashed #9fb3b9;border-radius:10px;padding:46px 16px;cursor:pointer;transition:background .15s,border-color .15s}
+.drop.over{background:var(--teal-soft);border-color:var(--teal)}
+.drop small{display:block;color:var(--muted);margin-top:14px}
+.btn{display:inline-block;border:0;border-radius:8px;background:var(--teal);color:#fff;font:600 16px/1 inherit;font-family:inherit;padding:15px 28px;cursor:pointer}
+.btn:hover{background:var(--teal-d)}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.btn.alt{background:transparent;color:var(--teal);border:1.5px solid var(--teal);padding:13px 22px}
+.btn.alt:hover{background:var(--teal-soft)}
+.btn.sm{font-size:14px;padding:10px 18px}
+:focus-visible{outline:3px solid #2b8fa0;outline-offset:2px}
+
+.thumb{max-height:280px;max-width:100%;border-radius:8px;border:1px solid var(--line);background:#000}
+.fname{margin:12px 0 22px;color:var(--muted);word-break:break-all;font-size:14px}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+/* Spinner */
+.spin{width:52px;height:52px;border-radius:50%;border:5px solid #dbe5e8;border-top-color:var(--teal);margin:8px auto 18px;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none;border-top-color:#dbe5e8;border-right-color:var(--teal)}}
+
+/* Split Radiology Result View */
+.result-grid{display:grid;grid-template-columns:280px 1fr;gap:28px;align-items:start;text-align:left}
+@media (max-width:740px){.result-grid{grid-template-columns:1fr}}
+.scan-card{background:#0b1215;border-radius:10px;padding:12px;text-align:center;border:1px solid var(--line)}
+.scan-card img{width:100%;max-height:290px;object-fit:contain;border-radius:6px;display:block}
+.scan-meta{color:#cbd5e1;font-size:12.5px;margin-top:8px;display:flex;justify-content:space-between;gap:8px;word-break:break-all}
+.scan-id{background:rgba(255,255,255,.14);color:#fff;padding:2px 8px;border-radius:999px;font-weight:600;white-space:nowrap}
+
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.02em;margin-bottom:8px}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.verdict{font-size:26px;font-weight:700;margin:0 0 6px;line-height:1.2}
+.verdict.ok{color:var(--ok)}.verdict.warn{color:var(--warn)}
+.gauge{position:relative;height:16px;border-radius:8px;background:#e3eaec;margin:18px 0 6px;overflow:visible}
+.fill{height:100%;border-radius:8px;background:var(--ok);width:0;transition:width .6s ease}
+.fill.warn{background:var(--warn)}
+.tick{position:absolute;left:50%;top:-5px;bottom:-5px;width:2px;background:var(--ink)}
+.scale{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+.small{font-size:13.5px;color:var(--muted);margin:14px 0 0}
+.fb{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.fb p{margin:0 0 10px;font-weight:600;font-size:14px}
+.fb .row{justify-content:flex-start}
+.err{color:var(--warn);font-weight:600;margin:0 0 18px}
+
+/* PostgreSQL Recent Scans Audit Log */
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:32px 0 12px;flex-wrap:wrap}
+.section-head h2{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
+.count-pill{font-size:12px;font-weight:600;background:var(--teal-soft);color:var(--teal);padding:2px 9px;border-radius:999px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px;text-align:left}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);border-bottom:1px solid var(--line);padding:10px 12px;white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #edf2f4;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.muted{background:#eef3f5;color:var(--muted);font-weight:600}
+
+/* Model Card Accordion */
+details.model-card{margin-top:24px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+details.model-card summary{cursor:pointer;font-weight:700;color:var(--ink);font-size:14.5px}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+@media (max-width:680px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.stat-val{font-size:18px;font-weight:700;color:var(--teal)}
+.stat-lbl{font-size:12px;color:var(--muted)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="note">Educational demo only. Not a medical device — outputs are model estimates, not a clinical diagnosis.</div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/">
+      <span class="brand-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v9"/><path d="M9 6c-3 1-5 4-5 8 0 3 2 5 4.5 5 1.5 0 2.5-1 2.5-2.5V12"/><path d="M15 6c3 1 5 4 5 8 0 3-2 5-4.5 5-1.5 0-2.5-1-2.5-2.5V12"/>
+        </svg>
+      </span>
+      <span>
+        <span class="brand-name">ClearLung</span>
+        <span class="brand-tag">Chest Radiograph Screening</span>
+      </span>
+    </a>
+    <div class="nav-right">
+      <span class="status-pill" id="api-status"><span class="dot"></span><span id="api-status-text">Checking API...</span></span>
+      <a class="docs-link" href="/docs" target="_blank" rel="noopener">API Docs &#8599;</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>ClearLung Chest X-ray Screening</h1>
+    <p class="sub">Upload a chest radiograph to run ResNet18 CPU inference, log results to PostgreSQL, and record clinician feedback.</p>
+  </div>
+
+  <!-- 1. Pick / Drop File -->
+  <section class="panel centered" id="v-pick">
+    <label class="drop" id="drop" for="file">
+      <span class="btn">Select X-ray image</span>
+      <small>or drop a JPEG or PNG here (max 5 MB · grayscale radiographs only)</small>
+    </label>
+    <input id="file" type="file" accept="image/jpeg,image/png" hidden>
+  </section>
+
+  <!-- 2. Preview Before Analysis -->
+  <section class="panel centered" id="v-preview" hidden>
+    <img class="thumb" id="thumb" alt="Selected X-ray preview">
+    <p class="fname" id="fname"></p>
+    <div class="row">
+      <button class="btn" id="go">Analyze X-ray</button>
+      <button class="btn alt" id="again1">Choose another</button>
+    </div>
+  </section>
+
+  <!-- 3. Busy Spinner -->
+  <section class="panel centered" id="v-busy" hidden aria-live="polite">
+    <div class="spin"></div>
+    <p>Running ResNet18 inference and logging to PostgreSQL...</p>
+  </section>
+
+  <!-- 4. Radiology Split-View Result -->
+  <section class="panel" id="v-result" hidden aria-live="polite">
+    <div class="result-grid">
+      <div class="scan-card">
+        <img id="result-thumb" alt="Analyzed X-ray scan">
+        <div class="scan-meta">
+          <span id="result-fname"></span>
+          <span class="scan-id" id="scan-id"></span>
+        </div>
+      </div>
+      <div>
+        <span class="badge" id="verdict-badge"></span>
+        <p class="verdict" id="verdict"></p>
+        <div>Pneumonia probability: <strong id="pct"></strong></div>
+        <div class="gauge"><div class="fill" id="fill"></div><div class="tick" title="Decision threshold 50%"></div></div>
+        <div class="scale"><span>0%</span><span>Threshold 50%</span><span>100%</span></div>
+        <p class="small">At the 50% threshold, this model achieves 99.5% test recall but flags ~41% of healthy test scans as false positives. Only a clinician can diagnose.</p>
+
+        <div class="fb" id="fb">
+          <p>Clinician feedback (updates PostgreSQL audit log):</p>
+          <div class="row">
+            <button class="btn alt sm" data-label="NORMAL">Confirm Normal</button>
+            <button class="btn alt sm" data-label="PNEUMONIA">Confirm Pneumonia</button>
+          </div>
+        </div>
+        <p class="small" id="fbdone" hidden>Feedback saved to PostgreSQL.</p>
+        <p style="margin-top:20px"><button class="btn sm" id="again2">Check another image</button></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Validation / Network Error -->
+  <section class="panel centered" id="v-error" hidden role="alert">
+    <p class="err" id="errmsg"></p>
+    <button class="btn" id="again3">Try another image</button>
+  </section>
+
+  <!-- Live PostgreSQL History Table -->
+  <div class="section-head">
+    <h2>Recent Scans (PostgreSQL Audit Log) <span class="count-pill" id="scan-count">0</span></h2>
+    <button class="btn alt sm" id="refresh-log" type="button">Refresh Log</button>
+  </div>
+  <section class="panel" style="padding:12px 16px">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Filename</th>
+            <th>Prediction</th>
+            <th>P(Pneumonia)</th>
+            <th>Clinician Label</th>
+            <th>Timestamp (UTC)</th>
+          </tr>
+        </thead>
+        <tbody id="log-body">
+          <tr><td colspan="6" style="color:var(--muted);text-align:center;padding:18px">Loading scan history...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Model Card & Honest Limitations -->
+  <details class="model-card">
+    <summary>Model Card &amp; Evaluation Summary (ResNet18 · 624 Test X-Rays)</summary>
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-val">99.49%</div><div class="stat-lbl">Test Recall (388/390)</div></div>
+      <div class="stat"><div class="stat-val">58.97%</div><div class="stat-lbl">Test Specificity (138/234)</div></div>
+      <div class="stat"><div class="stat-val">0.9247</div><div class="stat-lbl">Test ROC-AUC</div></div>
+      <div class="stat"><div class="stat-val">0</div><div class="stat-lbl">Shared Train/Val Patients</div></div>
+    </div>
+    <p class="small" style="margin-top:4px">
+      <strong>Architecture &amp; Split:</strong> Fine-tuned ResNet18 (<code>layer4</code> + <code>Linear(512, 2)</code>) with class weights <code>[2.85, 1.0]</code>, trained on 4,175 scans (2,119 patients) and validated on 1,057 scans (531 patients) with zero patient overlap.<br>
+      <strong>Known Limitations:</strong> High false-positive rate on healthy test scans (96/234 at 0.50 threshold) and known train-to-test shift. Non-X-ray colourful images are rejected via an RGB channel-gap check (HTTP 422), though grayscale non-X-ray photos are not filtered.
+    </p>
+  </details>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const views = ["v-pick","v-preview","v-busy","v-result","v-error"];
+let file = null, predId = null, previewUrl = null;
+
+function show(id){ views.forEach(v => $(v).hidden = v !== id); }
+
+function reset(){
+  file = null;
+  predId = null;
+  if(previewUrl){ URL.revokeObjectURL(previewUrl); previewUrl = null; }
+  $("file").value = "";
+  $("fbdone").textContent = "Feedback saved to PostgreSQL.";
+  $("fbdone").hidden = true;
+  $("fb").hidden = false;
+  $("fb").querySelectorAll("button").forEach(b => b.disabled = false);
+  show("v-pick");
+}
+
+function fail(msg){ $("errmsg").textContent = msg; show("v-error"); }
+
+function pick(f){
+  if(!f) return;
+  if(!["image/jpeg","image/png"].includes(f.type)) return fail("Use a JPEG or PNG image.");
+  if(f.size > 5*1024*1024) return fail("The image is larger than 5 MB. Choose a smaller file.");
+  if(previewUrl) URL.revokeObjectURL(previewUrl);
+  file = f;
+  previewUrl = URL.createObjectURL(f);
+  $("thumb").src = previewUrl;
+  $("fname").textContent = f.name;
+  show("v-preview");
+}
+
+async function loadHealth(){
+  try{
+    const r = await fetch("/health");
+    const d = await r.json();
+    if(r.ok && d.model_loaded){
+      $("api-status").className = "status-pill ok";
+      $("api-status-text").textContent = "API Online · ResNet18 Ready";
+      return;
+    }
+  }catch(_){}
+  $("api-status").className = "status-pill bad";
+  $("api-status-text").textContent = "API Offline";
+}
+
+function makeTag(text, kind){
+  const span = document.createElement("span");
+  span.className = "tag " + kind;
+  span.textContent = text;
+  return span;
+}
+
+async function loadHistory(){
+  const tbody = $("log-body");
+  try{
+    const r = await fetch("/predictions");
+    if(!r.ok) throw 0;
+    const rows = await r.json();
+    $("scan-count").textContent = rows.length;
+    tbody.textContent = "";
+    if(rows.length === 0){
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 6;
+      td.style.cssText = "color:var(--muted);text-align:center;padding:18px";
+      td.textContent = "No scans logged in PostgreSQL yet. Upload an X-ray above to start!";
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+    rows.forEach(row => {
+      const tr = document.createElement("tr");
+
+      const tdId = document.createElement("td");
+      tdId.textContent = "#" + row.id;
+
+      const tdFile = document.createElement("td");
+      tdFile.textContent = row.filename;
+      tdFile.style.wordBreak = "break-all";
+
+      const tdPred = document.createElement("td");
+      tdPred.appendChild(makeTag(row.label, row.label === "PNEUMONIA" ? "warn" : "ok"));
+
+      const tdProb = document.createElement("td");
+      tdProb.textContent = (row.p_pneumonia * 100).toFixed(1) + "%";
+
+      const tdFb = document.createElement("td");
+      if(row.correct_label){
+        tdFb.appendChild(makeTag(row.correct_label, row.correct_label === "PNEUMONIA" ? "warn" : "ok"));
+      }else{
+        tdFb.appendChild(makeTag("Pending", "muted"));
+      }
+
+      const tdTime = document.createElement("td");
+      tdTime.style.color = "var(--muted)";
+      tdTime.textContent = row.created_at.replace("T", " ").slice(0, 19);
+
+      tr.append(tdId, tdFile, tdPred, tdProb, tdFb, tdTime);
+      tbody.appendChild(tr);
+    });
+  }catch(_){
+    tbody.textContent = "";
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 6;
+    td.style.cssText = "color:var(--warn);text-align:center;padding:18px";
+    td.textContent = "Could not load scan history.";
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  }
+}
+
+$("file").addEventListener("change", e => pick(e.target.files[0]));
+const drop = $("drop");
+["dragenter","dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => pick(e.dataTransfer.files[0]));
+["again1","again2","again3"].forEach(id => $(id).addEventListener("click", reset));
+$("refresh-log").addEventListener("click", loadHistory);
+
+$("go").addEventListener("click", async () => {
+  show("v-busy");
+  const body = new FormData();
+  body.append("file", file);
+  try{
+    const r = await fetch("/predict", { method:"POST", body });
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok){
+      return fail(typeof d.detail === "string" ? d.detail : "The server could not process this image. Try a different file.");
+    }
+    predId = d.id;
+    const p = d.p_pneumonia;
+    const isP = d.label === "PNEUMONIA";
+    $("result-thumb").src = previewUrl;
+    $("result-fname").textContent = d.filename;
+    $("scan-id").textContent = "Scan #" + d.id;
+    $("verdict-badge").textContent = isP ? "SCREENING FLAG" : "CLEARED";
+    $("verdict-badge").className = "badge " + (isP ? "warn" : "ok");
+    $("verdict").textContent = isP ? "Pneumonia likely" : "Normal lung scan";
+    $("verdict").className = "verdict " + (isP ? "warn" : "ok");
+    $("pct").textContent = (p * 100).toFixed(1) + "%";
+    $("fill").className = "fill" + (isP ? " warn" : "");
+    $("fill").style.width = "0";
+    show("v-result");
+    requestAnimationFrame(() => requestAnimationFrame(() => $("fill").style.width = (p * 100) + "%"));
+    loadHistory();
+  }catch(_){
+    fail("Could not reach the server. Check that the API is running.");
+  }
+});
+
+$("fb").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-label]");
+  if(!b || predId === null) return;
+  const buttons = $("fb").querySelectorAll("button");
+  buttons.forEach(btn => btn.disabled = true);
+  try{
+    const r = await fetch("/feedback", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ prediction_id: predId, correct_label: b.dataset.label })
+    });
+    if(!r.ok) throw 0;
+    $("fb").hidden = true;
+    $("fbdone").textContent = "Feedback saved to PostgreSQL.";
+    $("fbdone").hidden = false;
+    loadHistory();
+  }catch(_){
+    buttons.forEach(btn => btn.disabled = false);
+    $("fbdone").textContent = "Could not save feedback. Try again.";
+    $("fbdone").hidden = false;
+  }
+});
+
+loadHealth();
+loadHistory();
+</script>
+</body>
+</html>
